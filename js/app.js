@@ -79,47 +79,9 @@ function calculate(){
   document.getElementById("total").innerHTML=`${fmt(lo)}–${fmt(hi)} <small>₽</small>`;
   document.getElementById("baseLabel").textContent=names[device]+" · "+t.name;
   document.getElementById("summary").innerHTML=items.map(x=>`<div><span>${x.name}</span><span>${x.lo<0?"−":"+"}${fmt(Math.abs(x.lo))}–${fmt(Math.abs(x.hi))} ₽</span></div>`).join("");
-  orderMessage=`Здравствуйте! Хочу уточнить обслуживание в ТехноРипер.
-Устройство: ${names[device]}
-Класс: ${t.name}
-Модель: ${model||"не указана"}
-Видеокарта: ${gpu||"не указана"}
-Процессор: ${cpu||"не указан"}
-Охлаждение: ${cool}
-Доп. опции: ${[h?"Honeywell PTM7950":"",f?"профилактика вентилятора":"",w?"Windows + драйверы":"",o?"свои расходники":""].filter(Boolean).join(", ")||"нет"}
-Предварительная стоимость: ${fmt(lo)}–${fmt(hi)} ₽.`;
-
-  document.getElementById("orderLink").href="https://vk.me/technoriper?ref=calculator";
-Устройство: ${names[device]}
-Класс: ${t.name}
-Модель: ${model||"не указана"}
-Видеокарта: ${gpu||"не указана"}
-Процессор: ${cpu||"не указан"}
-Охлаждение: ${cool}
-Доп. опции: ${[h?"Honeywell PTM7950":"",f?"профилактика вентилятора":"",w?"Windows + драйверы":"",o?"свои расходники":""].filter(Boolean).join(", ")||"нет"}
-Предварительная стоимость: ${fmt(lo)}–${fmt(hi)} ₽.`;
-
-  const orderLink=document.getElementById("orderLink");
-  orderLink.href="https://vk.me/technoriper";
-
-  let copyButton=document.getElementById("copyOrderButton");
-  if(!copyButton){
-    copyButton=document.createElement("button");
-    copyButton.id="copyOrderButton";
-    copyButton.type="button";
-    copyButton.className="btn btn-ghost";
-    copyButton.textContent="Скопировать заявку";
-    orderLink.insertAdjacentElement("afterend",copyButton);
-  }
-
-  copyButton.onclick=async()=>{
-    try{
-      await navigator.clipboard.writeText(msg);
-      copyButton.textContent="Заявка скопирована ✓";
-    }catch(error){
-      copyButton.textContent="Не удалось скопировать";
-    }
-  };
+  const model=document.getElementById("model").value.trim(),gpu=document.getElementById("gpuSelect").value.trim(),cpu=document.getElementById("cpuSelect").value.trim(),cool=document.getElementById("cooling").selectedOptions[0].text;
+  const msg=`Здравствуйте! Хочу уточнить обслуживание в ТехноРипер.%0AУстройство: ${names[device]}%0AКласс: ${t.name}%0AМодель: ${model||"не указана"}%0AВидеокарта: ${gpu||"не указана"}%0AПроцессор: ${cpu||"не указан"}%0AОхлаждение: ${cool}%0AДоп. опции: ${[h?"Honeywell PTM7950":"",f?"профилактика вентилятора":"",w?"Windows + драйверы":"",o?"свои расходники":""].filter(Boolean).join(", ")||"нет"}%0AПредварительная стоимость: ${fmt(lo)}–${fmt(hi)} ₽.`;
+  document.getElementById("orderLink").href="https://vk.ru/technoriper";
 }
 document.querySelectorAll("[data-device]").forEach(b=>{
   b.setAttribute("aria-pressed",b.classList.contains("active"));
@@ -130,11 +92,7 @@ document.getElementById("cooling").addEventListener("change",autoClassify);
 document.getElementById("model").addEventListener("input",calculate);
 ["gpuSelect","cpuSelect"].forEach(id=>document.getElementById(id).addEventListener("change",autoClassify));
 renderTiers();calculate();
-document.getElementById("orderLink").addEventListener("click",()=>{
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(orderMessage).catch(()=>{});
-  }
-});
+
 const menuToggle=document.getElementById("menuToggle");
 const navLinks=document.getElementById("navLinks");
 function setMenu(open){
