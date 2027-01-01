@@ -230,33 +230,88 @@
     orderLink.dataset.orderMessage = buildOrderMessage(low, high, item, extras);
   }
 
+  function legacyCopyText(message) {
+    const field = document.createElement("textarea");
+    field.value = message;
+    field.setAttribute("readonly", "");
+    // iOS Safari часто не копирует из элемента, убранного за пределы экрана.
+    // Оставляем его в видимой области на время синхронного вызова copy.
+    Object.assign(field.style, {
+      position: "fixed", left: "8px", top: "8px", width: "calc(100% - 16px)",
+      height: "40px", padding: "8px", opacity: "0.02", zIndex: "2147483647",
+      fontSize: "16px", background: "#fff", color: "#000"
+    });
+    document.body.appendChild(field);
+    try { field.focus({ preventScroll: true }); } catch (_) { field.focus(); }
+    field.select();
+    field.setSelectionRange(0, field.value.length);
+    let copied = false;
+    try { copied = document.execCommand("copy"); } catch (_) {}
+    field.remove();
+    return copied;
+  }
+
+  function showManualCopy(message, status) {
+    if (!status) return;
+    let panel = $("manualOrderCopy");
+    if (!panel) {
+      panel = document.createElement("div");
+      panel.id = "manualOrderCopy";
+      panel.className = "manual-order-copy";
+      panel.style.cssText = "margin-top:12px;padding:12px;border:1px solid #d34b4b;border-radius:10px;background:#171717;color:#fff";
+      const label = document.createElement("p");
+      label.textContent = "Автокопирование заблокировано браузером. Нажмите на текст ниже, выделите его и выберите «Копировать»:";
+      const field = document.createElement("textarea");
+      field.id = "manualOrderText";
+      field.readOnly = true;
+      field.rows = 8;
+      field.setAttribute("aria-label", "Текст заявки для копирования вручную");
+      field.style.cssText = "display:block;box-sizing:border-box;width:100%;margin-top:8px;padding:10px;border-radius:7px;font:16px/1.4 sans-serif;color:#111;background:#fff;user-select:text;-webkit-user-select:text";
+      field.addEventListener("click", () => { field.focus(); field.select(); field.setSelectionRange(0, field.value.length); });
+      panel.append(label, field);
+      status.insertAdjacentElement("afterend", panel);
+    }
+    $("manualOrderText").value = message;
+    panel.hidden = false;
+  }
+
   async function copyOrderAndOpenChat(event) {
     event.preventDefault();
     const link = required("orderLink");
     const message = link.dataset.orderMessage || "";
-    window.open("https://vk.me/technoriper", "_blank", "noopener,noreferrer");
-    let copied = false;
+    const status = $("orderStatus");
+
+    // Запускаем Clipboard API прямо в обработчике касания, до открытия VK.
+    let clipboardPromise = null;
     try {
       if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(message);
-        copied = true;
+        clipboardPromise = navigator.clipboard.writeText(message).then(() => true).catch(() => false);
       }
     } catch (_) {}
-    if (!copied) {
-      const field = document.createElement("textarea");
-      field.value = message;
-      field.setAttribute("readonly", "");
-      field.style.position = "fixed";
-      field.style.opacity = "0";
-      document.body.appendChild(field);
-      field.select();
-      try { copied = document.execCommand("copy"); } catch (_) {}
-      field.remove();
+
+    // Синхронный резервный способ особенно важен для мобильного Safari.
+    let copied = legacyCopyText(message);
+
+    // Открываем VK в том же пользовательском действии, не дожидаясь Promise.
+    const chatWindow = window.open("https://vk.me/technoriper", "_blank");
+
+    if (!copied && clipboardPromise) copied = await clipboardPromise;
+
+    if (status) {
+      status.textContent = copied
+        ? "Заявка скопирована! В диалоге ТЕХНОРИПЕР нажмите и удерживайте поле сообщения, затем выберите «Вставить»."
+        : "Браузер не разрешил автоматическое копирование. Ниже доступен текст заявки для ручного копирования.";
+      status.classList.toggle("is-error", !copied);
+      status.hidden = false;
+      status.setAttribute("role", copied ? "status" : "alert");
     }
-    const original = link.textContent;
-    link.textContent = copied ? "Заявка скопирована — вставьте её в сообщения ВКонтакте" :
-      "Сообщения открыты — скопируйте заявку из расчёта";
-    window.setTimeout(() => { link.textContent = original; }, 5000);
+
+    if (!copied) showManualCopy(message, status);
+    else if ($("manualOrderCopy")) $("manualOrderCopy").hidden = true;
+
+    if (!chatWindow && status) {
+      status.textContent += " Если VK не открылся, разрешите всплывающие окна и нажмите кнопку ещё раз.";
+    }
   }
 
   function setDevice(nextDevice) {
