@@ -51,55 +51,295 @@ const cpuModels=[
   "AMD Threadripper 3960X","AMD Threadripper 3970X","AMD Threadripper 3990X","AMD Threadripper 7960X","AMD Threadripper 7970X","AMD Threadripper 7980X",
   "Не знаю","Другая модель — укажу мастеру"
 ];
-let device="laptop",tier=0;
-function fillList(id,items){document.getElementById(id).innerHTML=items.map(x=>`<option value="${x.replace(/&/g,"&amp;").replace(/"/g,"&quot;")}"></option>`).join("")}
-fillList("gpuList",gpuModels);fillList("cpuList",cpuModels);
-function gpuClass(v){v=v.toLowerCase();
-  if(/rtx 5090/.test(v))return 4;
-  if(/rtx 5080|rtx 4090|rx 7900 xtx|rx 9070 xt|rx 7900 xt|rx 6900|rx 6950|rtx 3090|rtx 3090 ti|rtx 4080/.test(v))return 3;
-  if(/rtx 4070|rtx 3080|rtx 3070|rx 7800|rx 7700|rx 6800|rx 6700|rx 6750|rtx 5070|rtx 5060 ti|rx 7900 gre/.test(v))return 2;
-  if(/rtx 2060|rtx 3060|rtx 4060|rtx 5060|gtx 1660|gtx 1080|gtx 1070|rx 6600|rx 7600|rx 5700|arc a750|arc a770|arc b580/.test(v))return 1;
-  return 0}
-function cpuClass(v){v=v.toLowerCase();
-  if(/threadripper|ultra 9|core i9-(12|13|14|15)|ryzen 9 (79|99|59|39)/.test(v))return 3;
-  if(/ultra 7|core i7-(12|13|14|15)|ryzen 7 (7800x3d|9800x3d|5800x3d|5700x3d|7700|9700)|ryzen 9 (7900|7950|5900|5950)|core i9-(10|11)|ryzen 7 3700/.test(v))return 2;
-  if(/core i[357]-|ultra 5|ryzen [3579] /.test(v))return 1;
-  return 0}
-function autoClassify(){const g=document.getElementById("gpuSelect").value,c=document.getElementById("cpuSelect").value,cool=Number(document.getElementById("cooling").value);let level=0;if(g&&!/не знаю|другая модель/i.test(g))level=Math.max(level,gpuClass(g));if(c&&!/не знаю|другая модель/i.test(c))level=Math.max(level,cpuClass(c));if(device==="pc")level=Math.max(level,cool);if(device==="pc")tier=Math.min(2,level);else if(device==="laptop")tier=Math.min(3,level);else if(device==="gpu"&&g)tier=Math.min(4,gpuClass(g));renderTiers();calculate()}
-const fmt=n=>Math.round(n).toLocaleString("ru-RU");
-function renderTiers(){const box=document.getElementById("tierChoices");box.innerHTML="";data[device].forEach((t,i)=>{const b=document.createElement("button");b.type="button";b.className="choice"+(i===tier?" active":"");b.setAttribute("aria-pressed",i===tier);b.innerHTML=`${i+1}. ${t.name}<small>${fmt(t.price[0])}–${fmt(t.price[1])} ₽</small>`;b.onclick=()=>{tier=i;renderTiers();calculate()};box.appendChild(b)});document.getElementById("tierHint").textContent=data[device][tier].hint}
-function calculate(){
-  const t=data[device][tier],h=document.getElementById("honey").checked,f=document.getElementById("fan").checked,o=document.getElementById("own").checked;
-  let lo=t.price[0],hi=t.price[1];const items=[{name:"Обслуживание: "+t.name,lo,hi}];
-  if(h){lo+=500;hi+=800;items.push({name:"Honeywell PTM7950 (доплата за материал и работу)",lo:500,hi:800})}
-  if(f){lo+=400;hi+=600;items.push({name:"Профилактика вентилятора",lo:400,hi:600})}
-  const w=document.getElementById("windows").checked;
-  if(w){lo+=1500;hi+=2500;items.push({name:"Windows + драйверы + базовое ПО",lo:1500,hi:2500})}
-  if(o){lo-=t.discount[1];hi-=t.discount[0];items.push({name:"Скидка за материалы клиента",lo:-t.discount[1],hi:-t.discount[0]})}
-  document.getElementById("total").innerHTML=`${fmt(lo)}–${fmt(hi)} <small>₽</small>`;
-  document.getElementById("baseLabel").textContent=names[device]+" · "+t.name;
-  document.getElementById("summary").innerHTML=items.map(x=>`<div><span>${x.name}</span><span>${x.lo<0?"−":"+"}${fmt(Math.abs(x.lo))}–${fmt(Math.abs(x.hi))} ₽</span></div>`).join("");
-  const model=document.getElementById("model").value.trim(),gpu=document.getElementById("gpuSelect").value.trim(),cpu=document.getElementById("cpuSelect").value.trim(),cool=document.getElementById("cooling").selectedOptions[0].text;
-  const msg=`Здравствуйте! Хочу уточнить обслуживание в ТехноРипер.%0AУстройство: ${names[device]}%0AКласс: ${t.name}%0AМодель: ${model||"не указана"}%0AВидеокарта: ${gpu||"не указана"}%0AПроцессор: ${cpu||"не указан"}%0AОхлаждение: ${cool}%0AДоп. опции: ${[h?"Honeywell PTM7950":"",f?"профилактика вентилятора":"",w?"Windows + драйверы":"",o?"свои расходники":""].filter(Boolean).join(", ")||"нет"}%0AПредварительная стоимость: ${fmt(lo)}–${fmt(hi)} ₽.`;
-  document.getElementById("orderLink").href="https://vk.ru/technoriper";
-}
-document.querySelectorAll("[data-device]").forEach(b=>{
-  b.setAttribute("aria-pressed",b.classList.contains("active"));
-  b.addEventListener("click",()=>{device=b.dataset.device;tier=0;document.querySelectorAll("[data-device]").forEach(x=>{const on=x===b;x.classList.toggle("active",on);x.setAttribute("aria-pressed",on)});renderTiers();calculate()})
-});
-["honey","fan","own","windows"].forEach(id=>document.getElementById(id).addEventListener("change",calculate));
-document.getElementById("cooling").addEventListener("change",autoClassify);
-document.getElementById("model").addEventListener("input",calculate);
-["gpuSelect","cpuSelect"].forEach(id=>document.getElementById(id).addEventListener("change",autoClassify));
-renderTiers();calculate();
+let device = "laptop";
+let tier = 0;
 
-const menuToggle=document.getElementById("menuToggle");
-const navLinks=document.getElementById("navLinks");
-function setMenu(open){
-  menuToggle.setAttribute("aria-expanded",String(open));
-  navLinks.classList.toggle("open",open);
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => Math.round(n).toLocaleString("ru-RU");
+
+function required(id) {
+  const el = $(id);
+  if (!el) throw new Error(`Калькулятор: не найден элемент #${id}`);
+  return el;
 }
-menuToggle.addEventListener("click",()=>setMenu(menuToggle.getAttribute("aria-expanded")!=="true"));
-navLinks.addEventListener("click",e=>{if(e.target.closest("a"))setMenu(false)});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")setMenu(false)});
-document.addEventListener("click",e=>{if(!e.target.closest(".site-header"))setMenu(false)});
+
+function fillList(id, items) {
+  const list = required(id);
+  list.replaceChildren(...items.map((value) => {
+    const option = document.createElement("option");
+    option.value = value;
+    return option;
+  }));
+}
+
+fillList("gpuList", gpuModels);
+fillList("cpuList", cpuModels);
+
+function gpuClass(value) {
+  const v = value.toLowerCase();
+  if (/rtx\s*5090/.test(v)) return 4;
+  if (/rtx\s*(5080|4090|4080)|rx\s*(7900\s*xtx|9070\s*xt|7900\s*xt|6900|6950)|rtx\s*3090/.test(v)) return 3;
+  if (/rtx\s*(4070|3080|3070|5070|5060\s*ti)|rx\s*(7800|7700|6800|6700|6750|7900\s*gre)/.test(v)) return 2;
+  if (/rtx\s*(2060|3060|4060|5060)|gtx\s*(1660|1080|1070)|rx\s*(6600|7600|5700)|arc\s*(a750|a770|b580)/.test(v)) return 1;
+  return 0;
+}
+
+function cpuClass(value) {
+  const v = value.toLowerCase();
+  if (/threadripper|ultra\s*9|core\s*i9-(12|13|14|15)|ryzen\s*9\s*(79|99|59|39)/.test(v)) return 3;
+  if (/ultra\s*7|core\s*i7-(12|13|14|15)|ryzen\s*7\s*(7800x3d|9800x3d|5800x3d|5700x3d|7700|9700)|ryzen\s*9\s*(7900|7950|5900|5950)|core\s*i9-(10|11)|ryzen\s*7\s*3700/.test(v)) return 2;
+  if (/core\s*i[357]-|ultra\s*5|ryzen\s*[3579]\s/.test(v)) return 1;
+  return 0;
+}
+
+function currentTierCount() {
+  return data[device].length;
+}
+
+function renderTiers() {
+  const box = required("tierChoices");
+  const tiers = data[device];
+  if (!tiers.length) {
+    box.textContent = "Категории для этого типа устройства пока не настроены.";
+    required("tierHint").textContent = "";
+    return;
+  }
+
+  tier = Math.max(0, Math.min(tier, tiers.length - 1));
+  box.replaceChildren();
+
+  tiers.forEach((item, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "choice tier-choice" + (index === tier ? " active" : "");
+    button.setAttribute("aria-pressed", String(index === tier));
+
+    const title = document.createElement("span");
+    title.textContent = `${index + 1}. ${item.name}`;
+    const price = document.createElement("small");
+    price.textContent = `${fmt(item.price[0])}–${fmt(item.price[1])} ₽`;
+
+    button.append(title, price);
+    button.addEventListener("click", () => {
+      tier = index;
+      renderTiers();
+      calculate();
+    });
+    box.appendChild(button);
+  });
+
+  required("tierHint").textContent = tiers[tier].hint;
+}
+
+function classifyFromConfiguration() {
+  const gpu = required("gpuSelect").value.trim();
+  const cpu = required("cpuSelect").value.trim();
+  const cooling = Number(required("cooling").value);
+  let level = 0;
+
+  if (gpu && !/не знаю|другая модель/i.test(gpu)) level = Math.max(level, gpuClass(gpu));
+  if (cpu && !/не знаю|другая модель/i.test(cpu)) level = Math.max(level, cpuClass(cpu));
+  if (device === "pc") level = Math.max(level, cooling);
+
+  if (device === "gpu" && gpu && !/не знаю|другая модель/i.test(gpu)) {
+    tier = Math.min(currentTierCount() - 1, gpuClass(gpu));
+  } else if (device === "pc" && (gpu || cpu || cooling > 0)) {
+    tier = Math.min(currentTierCount() - 1, level);
+  } else if (device === "laptop" && (gpu || cpu)) {
+    tier = Math.min(currentTierCount() - 1, level);
+  }
+
+  renderTiers();
+  calculate();
+}
+
+function buildOrderMessage(totalLow, totalHigh, item) {
+  const model = required("model").value.trim();
+  const gpu = required("gpuSelect").value.trim();
+  const cpu = required("cpuSelect").value.trim();
+  const coolingSelect = required("cooling");
+  const cooling = coolingSelect.options[coolingSelect.selectedIndex]?.text || "не указано";
+  const extras = [];
+
+  if (required("honey").checked) extras.push("Honeywell PTM7950");
+  if (required("fan").checked) extras.push("профилактика вентилятора");
+  if (required("windows").checked) extras.push("Windows, драйверы и базовое ПО");
+  if (required("own").checked) extras.push("свои расходные материалы");
+
+  return [
+    "Здравствуйте! Хочу уточнить обслуживание в ТЕХНОРИПЕР.",
+    `Устройство: ${names[device]}`,
+    `Категория: ${item.name}`,
+    `Модель устройства: ${model || "не указана"}`,
+    `Видеокарта: ${gpu || "не указана"}`,
+    `Процессор: ${cpu || "не указан"}`,
+    `Охлаждение: ${cooling}`,
+    `Дополнительные опции: ${extras.join(", ") || "нет"}`,
+    `Предварительная стоимость: ${fmt(totalLow)}–${fmt(totalHigh)} ₽.`,
+    "Прошу уточнить возможность и окончательную стоимость обслуживания."
+  ].join("\n");
+}
+
+function calculate() {
+  const item = data[device][tier];
+  if (!item) return;
+
+  const honey = required("honey").checked;
+  const fan = required("fan").checked;
+  const windows = required("windows").checked;
+  const own = required("own").checked;
+
+  let low = item.price[0];
+  let high = item.price[1];
+  const rows = [{ name: `Обслуживание: ${item.name}`, low, high }];
+
+  if (honey) {
+    low += 500; high += 800;
+    rows.push({ name: "Honeywell PTM7950", low: 500, high: 800 });
+  }
+  if (fan) {
+    low += 400; high += 600;
+    rows.push({ name: "Профилактика вентилятора", low: 400, high: 600 });
+  }
+  if (windows) {
+    low += 1500; high += 2500;
+    rows.push({ name: "Windows + драйверы + базовое ПО", low: 1500, high: 2500 });
+  }
+  if (own) {
+    low -= item.discount[1];
+    high -= item.discount[0];
+    rows.push({ name: "Скидка за материалы клиента", low: -item.discount[1], high: -item.discount[0] });
+  }
+
+  required("total").textContent = `${fmt(low)}–${fmt(high)} ₽`;
+  required("baseLabel").textContent = `${names[device]} · ${item.name}`;
+
+  const summary = required("summary");
+  summary.replaceChildren();
+  rows.forEach((row) => {
+    const line = document.createElement("div");
+    const label = document.createElement("span");
+    label.textContent = row.name;
+    const value = document.createElement("span");
+    value.textContent = `${row.low < 0 ? "−" : "+"}${fmt(Math.abs(row.low))}–${fmt(Math.abs(row.high))} ₽`;
+    line.append(label, value);
+    summary.appendChild(line);
+  });
+
+  const orderLink = required("orderLink");
+  orderLink.href = "https://vk.me/technoriper";
+  orderLink.dataset.orderMessage = buildOrderMessage(low, high, item);
+}
+
+async function copyOrderAndOpenChat(event) {
+  event.preventDefault();
+  const link = required("orderLink");
+  const message = link.dataset.orderMessage || "";
+
+  // Открываем чат синхронно в обработчике клика, чтобы браузер не заблокировал окно.
+  const chatWindow = window.open("https://vk.me/technoriper", "_blank", "noopener,noreferrer");
+  let copied = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(message);
+      copied = true;
+    }
+  } catch (_) {}
+
+  if (!copied) {
+    const field = document.createElement("textarea");
+    field.value = message;
+    field.setAttribute("readonly", "");
+    field.style.position = "fixed";
+    field.style.opacity = "0";
+    document.body.appendChild(field);
+    field.select();
+    try { copied = document.execCommand("copy"); } catch (_) {}
+    field.remove();
+  }
+
+  const oldText = link.textContent;
+  link.textContent = copied ? "Заявка скопирована — вставьте её в сообщения ВКонтакте" : "Сообщения открыты — скопируйте заявку вручную";
+  window.setTimeout(() => { link.textContent = oldText; }, 5000);
+}
+
+function setDevice(nextDevice) {
+  if (!Object.prototype.hasOwnProperty.call(data, nextDevice)) return;
+  device = nextDevice;
+  tier = 0;
+
+  document.querySelectorAll("[data-device]").forEach((button) => {
+    const active = button.dataset.device === device;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+
+  renderTiers();
+  calculate();
+}
+
+function initCalculator() {
+  document.querySelectorAll("[data-device]").forEach((button) => {
+    button.addEventListener("click", () => setDevice(button.dataset.device));
+    const active = button.dataset.device === device;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+
+  ["honey", "fan", "own", "windows"].forEach((id) => {
+    required(id).addEventListener("change", calculate);
+  });
+
+  required("cooling").addEventListener("change", classifyFromConfiguration);
+  required("model").addEventListener("input", calculate);
+
+  ["gpuSelect", "cpuSelect"].forEach((id) => {
+    required(id).addEventListener("change", classifyFromConfiguration);
+    required(id).addEventListener("input", calculate);
+  });
+
+  required("orderLink").addEventListener("click", copyOrderAndOpenChat);
+
+  renderTiers();
+  calculate();
+}
+
+function initMobileMenu() {
+  const toggle = $("menuToggle");
+  const links = $("navLinks");
+  if (!toggle || !links) return;
+
+  const setMenu = (open) => {
+    toggle.setAttribute("aria-expanded", String(open));
+    links.classList.toggle("open", open);
+  };
+
+  toggle.addEventListener("click", () => {
+    setMenu(toggle.getAttribute("aria-expanded") !== "true");
+  });
+  links.addEventListener("click", (event) => {
+    if (event.target.closest("a")) setMenu(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setMenu(false);
+  });
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".site-header")) setMenu(false);
+  });
+}
+
+function init() {
+  try {
+    initCalculator();
+  } catch (error) {
+    console.error(error);
+    const tierBox = $("tierChoices");
+    if (tierBox) tierBox.textContent = "Не удалось загрузить категории. Обновите страницу или сообщите об ошибке.";
+  }
+  initMobileMenu();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", init, { once: true });
+} else {
+  init();
